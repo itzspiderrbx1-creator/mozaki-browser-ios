@@ -19,3 +19,4 @@ ios/*.ipa
 # misc
 asar-check/
 build/extracted-check.png
+joblog.txt
