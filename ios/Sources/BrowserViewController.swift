@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import Security
 
 private let newTabHTML = """
 <!DOCTYPE html>
@@ -67,6 +68,7 @@ final class BrowserViewController: UIViewController {
     private let starButton = UIButton(type: .system)
     private let bookmarksButton = UIButton(type: .system)
     private let cookiesButton = UIButton(type: .system)
+    private let proxyButton = UIButton(type: .system)
 
     private let webContainer = UIView()
     private let suggestTable = UITableView()
@@ -78,6 +80,7 @@ final class BrowserViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .white
         setupUI()
+        ProxyManager.applyIfAvailable()
         openTab(url: newTabURL)
     }
 
@@ -119,6 +122,8 @@ final class BrowserViewController: UIViewController {
         configureIconButton(starButton, systemName: "star", action: #selector(onToggleBookmark))
         configureIconButton(bookmarksButton, systemName: "book", action: #selector(onShowBookmarks))
         configureIconButton(cookiesButton, systemName: "circle.grid.2x2", action: #selector(onShowCookies))
+        configureIconButton(proxyButton, systemName: "network", action: #selector(onShowProxySettings))
+        updateProxyButtonTint()
 
         webContainer.backgroundColor = .white
 
@@ -145,9 +150,10 @@ final class BrowserViewController: UIViewController {
         toolbar2.addSubview(starButton)
         toolbar2.addSubview(bookmarksButton)
         toolbar2.addSubview(cookiesButton)
+        toolbar2.addSubview(proxyButton)
 
         [tabScroll, newTabButton, tabStrip, backButton, forwardButton, reloadButton, addressBar, shieldButton,
-         starButton, bookmarksButton, cookiesButton].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+         starButton, bookmarksButton, cookiesButton, proxyButton].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let guide = view.safeAreaLayoutGuide
         suggestHeightConstraint = suggestTable.heightAnchor.constraint(equalToConstant: 0)
@@ -209,7 +215,11 @@ final class BrowserViewController: UIViewController {
             toolbar2.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             toolbar2.heightAnchor.constraint(equalToConstant: 38),
 
-            cookiesButton.trailingAnchor.constraint(equalTo: toolbar2.trailingAnchor, constant: -6),
+            proxyButton.trailingAnchor.constraint(equalTo: toolbar2.trailingAnchor, constant: -6),
+            proxyButton.centerYAnchor.constraint(equalTo: toolbar2.centerYAnchor),
+            proxyButton.widthAnchor.constraint(equalToConstant: 32),
+
+            cookiesButton.trailingAnchor.constraint(equalTo: proxyButton.leadingAnchor, constant: -2),
             cookiesButton.centerYAnchor.constraint(equalTo: toolbar2.centerYAnchor),
             cookiesButton.widthAnchor.constraint(equalToConstant: 32),
 
@@ -438,6 +448,93 @@ final class BrowserViewController: UIViewController {
         }
     }
 
+    // MARK: - Proxy
+
+    private func updateProxyButtonTint() {
+        let settings = ProxyManager.load()
+        proxyButton.tintColor = settings.enabled ? .systemBlue : .darkGray
+    }
+
+    @objc private func onShowProxySettings() {
+        guard #available(iOS 17.0, *) else {
+            let alert = UIAlertController(
+                title: "Недоступно",
+                message: "Встроенный прокси требует iOS 17 или новее.",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            present(alert, animated: true)
+            return
+        }
+
+        let current = ProxyManager.load()
+        let alert = UIAlertController(
+            title: "Прокси",
+            message: "Весь трафик браузера будет идти через указанный SOCKS5/HTTP-прокси.",
+            preferredStyle: .alert
+        )
+
+        alert.addTextField { field in
+            field.placeholder = "Хост (например 1.2.3.4)"
+            field.text = current.host
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+        }
+        alert.addTextField { field in
+            field.placeholder = "Порт (например 1080)"
+            field.text = current.port > 0 ? String(current.port) : ""
+            field.keyboardType = .numberPad
+        }
+        alert.addTextField { field in
+            field.placeholder = "Логин (необязательно)"
+            field.text = current.username
+            field.autocapitalizationType = .none
+        }
+        alert.addTextField { field in
+            field.placeholder = "Пароль (необязательно)"
+            field.text = current.password
+            field.isSecureTextEntry = true
+        }
+
+        alert.addAction(UIAlertAction(title: "Включить (SOCKS5)", style: .default) { [weak self, weak alert] _ in
+            self?.saveProxyFromAlert(alert, type: .socks5)
+        })
+        alert.addAction(UIAlertAction(title: "Включить (HTTP)", style: .default) { [weak self, weak alert] _ in
+            self?.saveProxyFromAlert(alert, type: .http)
+        })
+        alert.addAction(UIAlertAction(title: "Выключить", style: .destructive) { [weak self] _ in
+            var settings = ProxyManager.load()
+            settings.enabled = false
+            ProxyManager.save(settings)
+            ProxyManager.applyIfAvailable()
+            self?.updateProxyButtonTint()
+        })
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+
+        present(alert, animated: true)
+    }
+
+    @available(iOS 17.0, *)
+    private func saveProxyFromAlert(_ alert: UIAlertController?, type: ProxyType) {
+        guard let fields = alert?.textFields, fields.count == 4 else { return }
+        let host = fields[0].text?.trimmingCharacters(in: .whitespaces) ?? ""
+        let port = Int(fields[1].text?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+        let username = fields[2].text ?? ""
+        let password = fields[3].text ?? ""
+
+        guard !host.isEmpty, port > 0 else {
+            let errorAlert = UIAlertController(title: "Ошибка", message: "Укажи хост и порт", preferredStyle: .alert)
+            errorAlert.addAction(UIAlertAction(title: "ОК", style: .default))
+            present(errorAlert, animated: true)
+            return
+        }
+
+        let settings = ProxySettings(enabled: true, type: type, host: host, port: port, username: username, password: password)
+        ProxyManager.save(settings)
+        ProxyManager.apply()
+        updateProxyButtonTint()
+    }
+
     // MARK: - Security
 
     private func securityLevel(for tab: Tab) -> String {
@@ -561,8 +658,10 @@ extension BrowserViewController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab = tab(for: webView) else { return }
-        webView.evaluateJavaScript("document.title") { result, _ in
-            tab.title = (result as? String)?.isEmpty == false ? (result as! String) : (webView.url?.absoluteString ?? "Новая вкладка")
+        webView.evaluateJavaScript("document.title") { [weak tab, weak webView] result, _ in
+            guard let tab = tab else { return }
+            let jsTitle = result as? String
+            tab.title = (jsTitle?.isEmpty == false) ? jsTitle! : (webView?.url?.absoluteString ?? "Новая вкладка")
             tab.titleLabel.text = tab.title
         }
         if tab.id == activeTab?.id {
@@ -586,8 +685,22 @@ extension BrowserViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
-            if let tab = tab(for: webView) {
+        let space = challenge.protectionSpace
+
+        if space.isProxy, let credential = ProxyManager.credential() {
+            completionHandler(.useCredential, credential)
+            return
+        }
+
+        if space.authenticationMethod == NSURLAuthenticationMethodServerTrust {
+            var error: CFError?
+            let isValid: Bool
+            if let trust = space.serverTrust {
+                isValid = SecTrustEvaluateWithError(trust, &error)
+            } else {
+                isValid = false
+            }
+            if !isValid, let tab = tab(for: webView) {
                 tab.certError = true
                 if tab.id == activeTab?.id { updateShieldButton() }
             }
