@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.apk
+*.log
+
+# Android
+android/local.properties
+android/*.keystore
+android/.gradle/
+android/app/build/
+android/build/
+
+# iOS
+ios/MozakiBrowser.xcodeproj/
+ios/build/
+ios/Payload/
+ios/*.ipa
+
+# misc
+asar-check/
+build/extracted-check.png

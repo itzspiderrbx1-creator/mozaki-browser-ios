@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Mozaki Browser</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button id="newTabBtn" class="icon-btn" title="Новая вкладка">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div id="spacer"></div>
+    <button id="anonBtn" class="icon-btn labeled" title="Анонимный режим (Tor)">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.77 21.77 0 0 1-3.22 4.44M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      <span>Анонимность</span>
+    </button>
+  </div>
+
+  <div id="toolbar">
+    <button id="backBtn" class="icon-btn" title="Назад">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button id="fwdBtn" class="icon-btn" title="Вперёд">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button id="reloadBtn" class="icon-btn" title="Обновить">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </button>
+    <div id="addressWrap">
+      <input id="addressBar" type="text" placeholder="Введите адрес или поисковый запрос" autocomplete="off" />
+      <div id="suggestList" class="hidden"></div>
+    </div>
+    <button id="starBtn" class="icon-btn" title="Добавить в избранное">
+      <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </button>
+    <button id="shieldBtn" class="icon-btn" title="Анализ безопасности сайта">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </button>
+    <button id="bookmarksBtn" class="icon-btn" title="Избранное">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    <button id="cookieBtn" class="icon-btn" title="Cookies этого сайта">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5z"/><circle cx="8.5" cy="10.5" r="0.6" fill="currentColor" stroke="none"/><circle cx="14" cy="15" r="0.6" fill="currentColor" stroke="none"/><circle cx="10.5" cy="15.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+    </button>
+  </div>
+
+  <div id="errorToast" class="toast hidden"></div>
+
+  <div id="cookiePanel" class="panel hidden">
+    <div class="panel-header">
+      <span>Cookies текущего сайта</span>
+      <div>
+        <button id="clearCookiesBtn">Очистить все</button>
+        <button id="closeCookiePanel" class="icon-btn small">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="cookieList" class="panel-body"></div>
+  </div>
+
+  <div id="bookmarksPanel" class="panel hidden">
+    <div class="panel-header">
+      <span>Избранное</span>
+      <div>
+        <button id="closeBookmarksPanel" class="icon-btn small">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="bookmarksList" class="panel-body"></div>
+  </div>
+
+  <div id="securityPanel" class="panel hidden">
+    <div class="panel-header">
+      <span>Анализ безопасности</span>
+      <div>
+        <button id="closeSecurityPanel" class="icon-btn small">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="securityBody" class="panel-body"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

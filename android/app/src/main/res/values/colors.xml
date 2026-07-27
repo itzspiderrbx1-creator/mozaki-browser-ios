@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_toolbar">#F1F3F4</color>
+    <color name="bg_tabbar">#DEE1E6</color>
+    <color name="accent">#0078D4</color>
+    <color name="text">#202124</color>
+    <color name="text_dim">#5F6368</color>
+    <color name="border">#D0D2D5</color>
+    <color name="star_active">#F9AB00</color>
+    <color name="white">#FFFFFF</color>
+    <color name="success">#188038</color>
+    <color name="warn">#E37400</color>
+    <color name="danger">#D93025</color>
+</resources>

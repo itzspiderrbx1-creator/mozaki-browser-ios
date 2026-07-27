@@ -1,0 +1,52 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned .app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project MozakiBrowser.xcodeproj \
+            -scheme MozakiBrowser \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean build | xcpretty || true
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/MozakiBrowser.app"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r MozakiBrowser.ipa Payload
+          mkdir -p ../artifacts
+          cp MozakiBrowser.ipa ../artifacts/
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MozakiBrowser-ipa
+          path: artifacts/MozakiBrowser.ipa
