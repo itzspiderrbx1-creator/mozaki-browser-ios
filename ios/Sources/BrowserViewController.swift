@@ -687,7 +687,7 @@ extension BrowserViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         let space = challenge.protectionSpace
 
-        if space.isProxy, let credential = ProxyManager.credential() {
+        if space.isProxy(), let credential = ProxyManager.credential() {
             completionHandler(.useCredential, credential)
             return
         }
