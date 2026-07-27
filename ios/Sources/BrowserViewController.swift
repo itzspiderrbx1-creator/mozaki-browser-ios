@@ -626,12 +626,13 @@ extension BrowserViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
-        cell.textLabel?.text = suggestItems[indexPath.row]
+        cell.textLabel?.text = suggestItems.indices.contains(indexPath.row) ? suggestItems[indexPath.row] : nil
         cell.textLabel?.font = .systemFont(ofSize: 14)
         return cell
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard suggestItems.indices.contains(indexPath.row) else { return }
         let value = suggestItems[indexPath.row]
         hideSuggestions()
         addressBar.text = value
