@@ -30,6 +30,13 @@ repositories {
     }
 }
 
+// Разные транзитивные зависимости тянут старые разделённые kotlin-stdlib-jdk7/jdk8,
+// которые дублируют классы, уже включённые в современный единый kotlin-stdlib.
+configurations.all {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
