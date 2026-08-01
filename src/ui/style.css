@@ -659,6 +659,7 @@ html, body {
     height: auto;
     flex-wrap: wrap;
     row-gap: 8px;
+    gap: 0;
     padding-top: 8px;
     padding-bottom: 8px;
     padding-left: calc(10px + env(safe-area-inset-left));
@@ -673,14 +674,28 @@ html, body {
     height: 0;
   }
 
+  /* Навигационные иконки (назад/вперёд/обновить) стоят вплотную, как в
+     старом нативном приложении — отступ только вокруг адресной строки. */
+  #addressWrap {
+    margin: 0 6px;
+  }
+
+  #cookieBtn, #passwordsBtn {
+    margin-left: 2px;
+  }
+
   #bookmarksBtn {
     margin-left: auto;
   }
 
   #toolbar .icon-btn,
   #tabbar .icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
+  }
+
+  #addressBar {
+    border-radius: 8px;
   }
 
   #addressBar {
