@@ -6,6 +6,9 @@ on:
     branches: [ main ]
     paths:
       - 'ios/**'
+      - 'src/**'
+      - 'capacitor.config.json'
+      - 'package.json'
       - '.github/workflows/ios-build.yml'
 
 jobs:
@@ -15,34 +18,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Generate Xcode project
-        working-directory: ios
-        run: xcodegen generate
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build:www
+
+      - name: Sync Capacitor iOS (runs pod install)
+        run: npx cap sync ios
 
       - name: Build unsigned .app
-        working-directory: ios
+        working-directory: ios/App
         run: |
-          xcodebuild -project MozakiBrowser.xcodeproj \
-            -scheme MozakiBrowser \
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            clean build
+            clean build | tee build-output.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios/App/build-output.log
 
       - name: Package IPA
-        working-directory: ios
+        working-directory: ios/App
         run: |
-          APP_PATH="build/Build/Products/Release-iphoneos/MozakiBrowser.app"
+          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           zip -r MozakiBrowser.ipa Payload
-          mkdir -p ../artifacts
-          cp MozakiBrowser.ipa ../artifacts/
+          mkdir -p ../../artifacts
+          cp MozakiBrowser.ipa ../../artifacts/
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
