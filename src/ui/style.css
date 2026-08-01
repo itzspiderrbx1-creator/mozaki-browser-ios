@@ -39,9 +39,12 @@ html, body {
   height: 44px;
   background: var(--bg-tabbar);
   border-bottom: 1px solid var(--border);
-  padding: 6px 8px 0;
+  padding: calc(6px + env(safe-area-inset-top)) 8px 0;
+  padding-left: calc(8px + env(safe-area-inset-left));
+  padding-right: calc(8px + env(safe-area-inset-right));
   gap: 4px;
   -webkit-app-region: drag;
+  box-sizing: content-box;
 }
 
 #tabbar button, #toolbar button, .panel button {
@@ -606,3 +609,61 @@ html, body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+/* ---- Мобильные экраны (телефон, а не десктопное окно) ---- */
+@media (max-width: 600px) {
+  #tabbar {
+    height: 52px;
+  }
+
+  #toolbar {
+    height: 52px;
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+
+  #toolbar .icon-btn,
+  #tabbar .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  #addressBar {
+    height: 40px;
+    font-size: 15px;
+  }
+
+  #newTabBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  #aiBtn span, #anonBtn span {
+    display: none;
+  }
+  #aiBtn, #anonBtn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* Боковые панели становятся полноэкранными шторками, а не узкой полоской */
+  .panel,
+  #aiPanel,
+  .save-password-bar {
+    top: env(safe-area-inset-top);
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: auto;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ai-input-row {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
