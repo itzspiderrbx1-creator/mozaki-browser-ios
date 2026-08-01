@@ -13,12 +13,17 @@
     (listeners[event] || []).forEach((cb) => cb(...args));
   }
 
+  // Фаза 0 не умеет создавать реальные вкладки (нет нативного плагина),
+  // но чтобы название вкладки было видно в интерфейсе уже сейчас —
+  // отдаём один статический плейсхолдер-таб.
+  const placeholderTab = { id: 1, title: 'Mozaki', url: '', active: true };
+
   window.mozaki = {
     tabs: {
-      create: async () => null,
+      create: async () => placeholderTab.id,
       switch: async () => {},
       close: async () => {},
-      list: async () => [],
+      list: async () => [placeholderTab],
       onUpdate: (cb) => on('tabs:update', cb),
     },
     nav: {

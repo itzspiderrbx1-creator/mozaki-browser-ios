@@ -673,8 +673,26 @@ html, body {
     display: contents;
   }
 
-  #tabs, #spacer {
+  #spacer {
     display: none;
+  }
+
+  /* Название текущей вкладки — компактно, в начале первого ряда. */
+  #tabs {
+    order: 0;
+    display: flex;
+    flex: 0 1 auto;
+    max-width: 120px;
+    overflow: hidden;
+    height: 32px;
+    align-items: center;
+  }
+  .tab {
+    min-width: auto;
+    max-width: 120px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
   }
 
   #newTabBtn { order: 1; width: 32px; height: 32px; }
