@@ -1,8 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">Mozaki Browser</string>
-    <string name="address_hint">Введите адрес или поисковый запрос</string>
-    <string name="new_tab">Новая вкладка</string>
-    <string name="bookmarks">Избранное</string>
-    <string name="no_bookmarks">Пока нет избранных страниц</string>
+    <string name="title_activity_main">Mozaki Browser</string>
+    <string name="package_name">com.mozaki.browser</string>
+    <string name="custom_url_scheme">com.mozaki.browser</string>
 </resources>

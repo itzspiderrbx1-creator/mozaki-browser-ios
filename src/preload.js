@@ -42,5 +42,22 @@ contextBridge.exposeInMainWorld('mozaki', {
   security: {
     get: () => ipcRenderer.invoke('security:get'),
     onUpdate: (cb) => ipcRenderer.on('security:update', (e, report) => cb(report))
+  },
+  passwords: {
+    list: () => ipcRenderer.invoke('passwords:list'),
+    reveal: (id) => ipcRenderer.invoke('passwords:reveal', id),
+    delete: (id) => ipcRenderer.invoke('passwords:delete', id),
+    confirmSave: () => ipcRenderer.invoke('password:confirmSave'),
+    dismiss: () => ipcRenderer.invoke('password:dismiss'),
+    onPrompt: (cb) => ipcRenderer.on('password:prompt', (e, data) => cb(data))
+  },
+  ai: {
+    ask: (query, history) => ipcRenderer.invoke('ai:ask', { query, history }),
+    onOpenWithQuery: (cb) => ipcRenderer.on('ai:open-with-query', (e, query) => cb(query)),
+    chats: {
+      list: () => ipcRenderer.invoke('ai:chats:list'),
+      save: (chat) => ipcRenderer.invoke('ai:chats:save', chat),
+      delete: (id) => ipcRenderer.invoke('ai:chats:delete', id)
+    }
   }
 });

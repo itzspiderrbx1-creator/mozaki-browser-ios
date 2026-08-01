@@ -33,6 +33,7 @@ function createSecurityStore() {
   return {
     reset,
     get,
+    remove(id) { state.delete(id); },
     markCertError(id) { get(id).certError = true; },
     markMixedContent(id) { get(id).mixedContent = true; },
     countRequest(id, url) {

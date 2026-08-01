@@ -3,19 +3,27 @@ dist/
 *.apk
 *.ipa
 *.log
+.env
 
-# Android
+# Android (Capacitor)
 android/local.properties
 android/*.keystore
 android/.gradle/
 android/app/build/
 android/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
 
-# iOS
-ios/MozakiBrowser.xcodeproj/
-ios/build/
+# iOS (Capacitor)
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
 ios/Payload/
 ios/*.ipa
+
+# web build output (generated from src/ui, не хранится в git)
+www/
 
 # misc
 asar-check/

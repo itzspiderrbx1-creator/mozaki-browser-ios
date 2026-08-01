@@ -1,9 +1,13 @@
-const { app, BrowserWindow, BrowserView, ipcMain, session, dialog, protocol, net, Menu } = require('electron');
+const { loadEnv } = require('./env');
+loadEnv();
+
+const { app, BrowserWindow, BrowserView, ipcMain, session, dialog, protocol, net, Menu, safeStorage } = require('electron');
 const path = require('path');
 const store = require('./store');
 const { createSecurityStore, buildReport } = require('./security');
 const tor = require('./tor');
 const { renderNewTab } = require('./pages');
+const { askAi } = require('./ai');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'mozaki', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
@@ -12,8 +16,8 @@ protocol.registerSchemesAsPrivileged([
 Menu.setApplicationMenu(null);
 
 const TOR_PROXY = 'socks5://127.0.0.1:9050';
-const TAB_BAR_HEIGHT = 76;
-const PANEL_WIDTH = 340 + 24; // ширина панели + отступы, чтобы BrowserView не перекрывал её
+const TAB_BAR_HEIGHT = 90; // #tabbar (44px) + #toolbar (46px), см. style.css
+const PANEL_WIDTH = 380 + 24; // ширина самой широкой панели (AI, 380px) + отступы, чтобы BrowserView не перекрывал её
 
 let panelOpen = false;
 
@@ -26,7 +30,48 @@ let anonymousMode = false;
 let bookmarks = store.load('bookmarks.json', []);
 let nextBookmarkId = bookmarks.reduce((m, b) => Math.max(m, b.id), 0) + 1;
 
+const DEFAULT_SHORTCUTS = [
+  { id: 1, title: 'YouTube', url: 'https://www.youtube.com' },
+  { id: 2, title: 'Google', url: 'https://www.google.com' },
+  { id: 3, title: 'Wikipedia', url: 'https://ru.wikipedia.org' },
+  { id: 4, title: 'GitHub', url: 'https://github.com' },
+  { id: 5, title: 'Gmail', url: 'https://mail.google.com' },
+  { id: 6, title: 'Telegram', url: 'https://web.telegram.org' },
+  { id: 7, title: 'VK', url: 'https://vk.com' },
+  { id: 8, title: 'ChatGPT', url: 'https://chat.openai.com' }
+];
+let shortcuts = store.load('shortcuts.json', DEFAULT_SHORTCUTS);
+let nextShortcutId = shortcuts.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+
+// ---- Менеджер паролей ----
+// passwordSecret хранится как base64 от Buffer, зашифрованного через safeStorage (DPAPI/Keychain).
+let savedPasswords = store.load('passwords.json', []);
+let nextPasswordId = savedPasswords.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+let pendingPasswordCapture = null; // { domain, username, password, pageUrl } — ждёт подтверждения пользователя
+
+function encryptSecret(plain) {
+  if (!safeStorage.isEncryptionAvailable()) {
+    console.warn('[passwords] Системное шифрование (safeStorage) недоступно — пароли сохраняются в base64, НЕ зашифрованными.');
+    return Buffer.from(plain, 'utf-8').toString('base64');
+  }
+  return safeStorage.encryptString(plain).toString('base64');
+}
+
+function decryptSecret(encoded) {
+  const buf = Buffer.from(encoded, 'base64');
+  if (!safeStorage.isEncryptionAvailable()) return buf.toString('utf-8');
+  try {
+    return safeStorage.decryptString(buf);
+  } catch {
+    return '';
+  }
+}
+
 const securityStore = createSecurityStore();
+
+// ---- История AI-чатов ----
+let aiChats = store.load('ai_chats.json', []);
+let nextAiChatId = aiChats.reduce((m, c) => Math.max(m, c.id), 0) + 1;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -34,7 +79,7 @@ function createWindow() {
     height: 820,
     minWidth: 720,
     minHeight: 480,
-    backgroundColor: '#dee1e6',
+    backgroundColor: '#08080f',
     frame: true,
     icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
@@ -160,6 +205,7 @@ function closeTab(id) {
     mainWindow.removeBrowserView(view);
     activeViewId = null;
   }
+  securityStore.remove(view.webContents.id);
   views.delete(id);
   view.webContents.destroy();
 
@@ -306,6 +352,87 @@ ipcMain.handle('search:suggest', async (e, query) => {
   }
 });
 
+// ---- AI ----
+// Fetch-подобная обёртка поверх net.request конкретной сессии — используется,
+// чтобы AI-запросы шли через тот же SOCKS5/Tor прокси, что и сама сессия
+// (в отличие от глобального fetch(), который прокси сессии не учитывает).
+function createSessionFetch(sess) {
+  return (url, options = {}) => new Promise((resolve, reject) => {
+    const request = net.request({ method: options.method || 'GET', url, session: sess });
+    Object.entries(options.headers || {}).forEach(([key, value]) => request.setHeader(key, value));
+
+    if (options.signal) {
+      options.signal.addEventListener('abort', () => request.abort());
+    }
+
+    request.on('response', (response) => {
+      let data = '';
+      response.on('data', (chunk) => { data += chunk.toString('utf-8'); });
+      response.on('end', () => {
+        resolve({
+          ok: response.statusCode >= 200 && response.statusCode < 300,
+          status: response.statusCode,
+          json: async () => JSON.parse(data),
+          text: async () => data,
+        });
+      });
+      response.on('error', reject);
+    });
+    request.on('error', (err) => {
+      const abortErr = new Error('The operation was aborted');
+      abortErr.name = 'AbortError';
+      reject(options.signal?.aborted ? abortErr : err);
+    });
+
+    if (options.body) request.write(options.body);
+    request.end();
+  });
+}
+
+ipcMain.handle('ai:ask', async (e, { query, history }) => {
+  try {
+    const fetchImpl = anonymousMode ? createSessionFetch(session.fromPartition('privacy-anon')) : undefined;
+    return await askAi(query, history || [], { fetchImpl });
+  } catch (err) {
+    console.error('ai:ask error', err);
+    return 'Ошибка при обращении к AI.';
+  }
+});
+
+// Вызывается со страницы новой вкладки (mozakiPage.ai.ask) — просит главное окно
+// открыть AI-панель и сразу отправить туда вопрос.
+ipcMain.handle('ai:openWithQuery', (e, query) => {
+  mainWindow.webContents.send('ai:open-with-query', query);
+});
+
+// ---- История AI-чатов ----
+ipcMain.handle('ai:chats:list', () => aiChats);
+
+ipcMain.handle('ai:chats:save', (e, chat) => {
+  const title = chat.title || chat.messages?.[0]?.text?.slice(0, 40) || 'Новый чат';
+  if (chat.id) {
+    const existing = aiChats.find(c => c.id === chat.id);
+    if (existing) {
+      existing.title = title;
+      existing.messages = chat.messages;
+      existing.updatedAt = Date.now();
+    } else {
+      aiChats.push({ id: chat.id, title, messages: chat.messages, updatedAt: Date.now() });
+    }
+    store.save('ai_chats.json', aiChats);
+    return chat.id;
+  }
+  const id = nextAiChatId++;
+  aiChats.push({ id, title, messages: chat.messages, updatedAt: Date.now() });
+  store.save('ai_chats.json', aiChats);
+  return id;
+});
+
+ipcMain.handle('ai:chats:delete', (e, id) => {
+  aiChats = aiChats.filter(c => c.id !== id);
+  store.save('ai_chats.json', aiChats);
+});
+
 ipcMain.handle('nav:back', () => {
   const view = views.get(activeViewId);
   if (view && view.webContents.canGoBack()) view.webContents.goBack();
@@ -398,6 +525,72 @@ ipcMain.handle('bookmarks:removeByUrl', (e, url) => {
   bookmarks = bookmarks.filter(b => b.url !== url);
   store.save('bookmarks.json', bookmarks);
   return bookmarks;
+});
+
+// ---- Виджеты быстрого доступа (новая вкладка) ----
+ipcMain.handle('shortcuts:list', () => shortcuts);
+ipcMain.handle('shortcuts:add', (e, { url, title }) => {
+  let target = url.trim();
+  if (!/^https?:\/\//i.test(target)) target = 'https://' + target;
+  shortcuts.push({ id: nextShortcutId++, title: title || target, url: target });
+  store.save('shortcuts.json', shortcuts);
+  return shortcuts;
+});
+ipcMain.handle('shortcuts:remove', (e, id) => {
+  shortcuts = shortcuts.filter(s => s.id !== id);
+  store.save('shortcuts.json', shortcuts);
+  return shortcuts;
+});
+
+// ---- Менеджер паролей ----
+ipcMain.handle('passwords:list', () => savedPasswords.map(({ id, domain, username, createdAt }) => ({ id, domain, username, createdAt })));
+
+ipcMain.handle('passwords:reveal', (e, id) => {
+  const entry = savedPasswords.find(p => p.id === id);
+  return entry ? decryptSecret(entry.secret) : '';
+});
+
+ipcMain.handle('passwords:delete', (e, id) => {
+  savedPasswords = savedPasswords.filter(p => p.id !== id);
+  store.save('passwords.json', savedPasswords);
+  return true;
+});
+
+ipcMain.handle('passwords:getForDomain', (e, domain) => {
+  return savedPasswords
+    .filter(p => p.domain === domain)
+    .map(p => ({ username: p.username, password: decryptSecret(p.secret) }));
+});
+
+// Вызывается со страницы сайта (tab-preload) при сабмите формы с паролем.
+ipcMain.on('password:capture', (e, data) => {
+  const existing = savedPasswords.find(p => p.domain === data.domain && p.username === data.username);
+  if (existing && decryptSecret(existing.secret) === data.password) return; // пароль не изменился — не спрашиваем повторно
+  pendingPasswordCapture = data;
+  mainWindow.webContents.send('password:prompt', {
+    domain: data.domain,
+    username: data.username,
+    isUpdate: !!existing,
+  });
+});
+
+ipcMain.handle('password:confirmSave', () => {
+  if (!pendingPasswordCapture) return savedPasswords.map(({ id, domain, username, createdAt }) => ({ id, domain, username, createdAt }));
+  const { domain, username, password } = pendingPasswordCapture;
+  const existing = savedPasswords.find(p => p.domain === domain && p.username === username);
+  if (existing) {
+    existing.secret = encryptSecret(password);
+    existing.updatedAt = Date.now();
+  } else {
+    savedPasswords.push({ id: nextPasswordId++, domain, username, secret: encryptSecret(password), createdAt: Date.now() });
+  }
+  store.save('passwords.json', savedPasswords);
+  pendingPasswordCapture = null;
+  return savedPasswords.map(({ id, domain: d, username: u, createdAt }) => ({ id, domain: d, username: u, createdAt }));
+});
+
+ipcMain.handle('password:dismiss', () => {
+  pendingPasswordCapture = null;
 });
 
 // ---- Безопасность ----
