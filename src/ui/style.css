@@ -651,42 +651,53 @@ html, body {
     box-shadow: none;
   }
 
-  #tabbar {
-    height: 52px;
-  }
-
-  #toolbar {
-    height: auto;
+  /* Объединяю #tabbar и #toolbar в один визуальный ряд (было 3 полосы —
+     вкладки / навигация / доп.иконки, стало 2: всё основное сверху, а
+     избранное+закладки+куки+анонимность+AI+пароли — снизу). #tabbar и
+     #toolbar схлопываются в display:contents, их дети становятся прямыми
+     флекс-элементами общего #chromeTop и расставляются через order. */
+  #chromeTop {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    row-gap: 8px;
     gap: 0;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    padding-left: calc(10px + env(safe-area-inset-left));
-    padding-right: calc(10px + env(safe-area-inset-right));
+    row-gap: 8px;
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border);
+    padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
+    -webkit-app-region: drag;
+  }
+  #chromeTop button, #chromeTop input { -webkit-app-region: no-drag; }
+
+  #tabbar, #toolbar {
+    display: contents;
   }
 
-  /* Разрыв после кнопки "щит" — переносит избранное/закладки/куки/пароли
-     на вторую строку, как было в старом нативном приложении. */
+  #tabs, #spacer {
+    display: none;
+  }
+
+  #newTabBtn { order: 1; width: 32px; height: 32px; }
+  #backBtn { order: 2; }
+  #fwdBtn { order: 3; }
+  #reloadBtn { order: 4; }
+  #addressWrap { order: 5; margin: 0 6px; }
+  #shieldBtn { order: 6; }
+
+  /* Разрыв — переносит вторую группу иконок на новую строку. */
   #toolbarBreak {
+    order: 7;
     display: block;
     flex-basis: 100%;
     height: 0;
   }
 
-  /* Навигационные иконки (назад/вперёд/обновить) стоят вплотную, как в
-     старом нативном приложении — отступ только вокруг адресной строки. */
-  #addressWrap {
-    margin: 0 6px;
-  }
-
-  #cookieBtn, #passwordsBtn {
-    margin-left: 2px;
-  }
-
-  #bookmarksBtn {
-    margin-left: auto;
-  }
+  #starBtn { order: 8; margin-left: auto; }
+  #bookmarksBtn { order: 9; }
+  #cookieBtn { order: 10; margin-left: 2px; }
+  #anonBtn { order: 11; margin-left: 2px; }
+  #aiBtn { order: 12; margin-left: 2px; }
+  #passwordsBtn { order: 13; margin-left: 2px; }
 
   #toolbar .icon-btn,
   #tabbar .icon-btn {
@@ -696,26 +707,26 @@ html, body {
 
   #addressBar {
     border-radius: 8px;
-  }
-
-  #addressBar {
-    height: 40px;
+    height: 36px;
     font-size: 15px;
   }
 
-  #newTabBtn {
-    width: 36px;
-    height: 36px;
-  }
-
+  /* AI и Анонимность на телефоне — обычные иконки без подписи/рамки,
+     как остальные кнопки второго ряда. */
   #aiBtn span, #anonBtn span {
     display: none;
   }
   #aiBtn, #anonBtn {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    border: none;
+    background: transparent;
     justify-content: center;
+  }
+  #aiBtn .icon, #anonBtn .icon {
+    width: 16px;
+    height: 16px;
   }
 
   /* Боковые панели становятся полноэкранными шторками, а не узкой полоской */

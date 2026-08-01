@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="chromeTop">
   <div id="tabbar">
     <div id="tabs"></div>
     <button id="newTabBtn" class="icon-btn" title="Новая вкладка">
@@ -41,18 +42,19 @@
       <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
     </button>
     <button id="shieldBtn" class="icon-btn" title="Анализ безопасности сайта">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
     </button>
     <div id="toolbarBreak"></div>
     <button id="bookmarksBtn" class="icon-btn" title="Избранное">
       <svg class="icon" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
     </button>
     <button id="cookieBtn" class="icon-btn" title="Cookies этого сайта">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5z"/><circle cx="8.5" cy="10.5" r="0.6" fill="currentColor" stroke="none"/><circle cx="14" cy="15" r="0.6" fill="currentColor" stroke="none"/><circle cx="10.5" cy="15.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>
     </button>
     <button id="passwordsBtn" class="icon-btn" title="Сохранённые пароли">
       <svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><path d="M13 12h8M18 9v3M21 9v3"/></svg>
     </button>
+  </div>
   </div>
 
   <div id="errorToast" class="toast hidden"></div>
